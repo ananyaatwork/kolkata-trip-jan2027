@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kolkata Stays</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf6ef; --panel:#ffffff; --ink:#22201c; --muted:#6f6a61; --line:#e7e0d4; --chip:#f3ede2; --shadow:0 1px 3px rgba(0,0,0,.08);
+  --top:#b45309; --good:#15803d; --warn:#b91c1c; --bk:#003b95; --ab:#e11d48;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#171614; --panel:#211f1c; --ink:#f1ece3; --muted:#a39c90; --line:#35322d; --chip:#2c2a26; --shadow:none;
+  --top:#f59e0b; --good:#4ade80; --warn:#f87171; --bk:#60a5fa; --ab:#fb7185;
+}}
+:root[data-theme="dark"]{
+  --bg:#171614; --panel:#211f1c; --ink:#f1ece3; --muted:#a39c90; --line:#35322d; --chip:#2c2a26; --shadow:none;
+  --top:#f59e0b; --good:#4ade80; --warn:#f87171; --bk:#60a5fa; --ab:#fb7185;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+header{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.toprow{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font:600 22px/1.2 Fraunces,Georgia,serif;margin:0}
+.navlink{font-size:13px;color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:4px 10px;border-radius:999px;background:var(--panel)}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:5px 11px;border-radius:999px;cursor:pointer;font:500 13px Inter,sans-serif}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+main{display:grid;grid-template-columns:1fr 580px;height:calc(100% - 150px)}
+#map{height:100%;min-height:320px}
+#list{overflow-y:auto;border-left:1px solid var(--line);padding:12px 14px 40px}
+@media (max-width:900px){
+  main{grid-template-columns:1fr;height:auto}
+  #map{height:45vh;position:sticky;top:0;z-index:1}
+  #list{border-left:0}
+}
+.note{font-size:12.5px;color:var(--muted);background:var(--chip);border-radius:10px;padding:8px 10px;margin-bottom:12px}
+.card{display:grid;grid-template-columns:170px 1fr;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:12px;cursor:pointer}
+.card.active{outline:2px solid var(--ink)}
+@media (max-width:520px){ .card{grid-template-columns:1fr} .ph{aspect-ratio:4/3} }
+.ph{position:relative;background:var(--chip);min-height:150px}
+.nophoto{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 14px;font-size:12px;color:var(--muted)}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.badge{position:absolute;left:8px;top:8px;font:700 11px Inter;color:#fff;padding:2px 8px;border-radius:999px}
+.badge.bk{background:#003b95}.badge.ab{background:#e11d48}.badge.hw{background:#f25621}.badge.ag{background:#5c2d91}.badge.mm{background:#d9232d}
+.deals{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.deal{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:11.5px;line-height:1.3;background:var(--panel);min-width:96px}
+.deal b{font-size:13.5px}
+.deal .s{color:var(--muted)}
+.deal.best{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--panel))}
+.deal.best .s:first-child::after{content:" · cheapest";color:var(--good);font-weight:700}
+.deal:hover{border-color:var(--ink)}
+.approx{font-size:11px;color:var(--muted)}
+.num{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:50%;background:#111;color:#fff;font:700 12px Inter;display:grid;place-items:center;border:2px solid #fff}
+.body{padding:10px 12px 12px;min-width:0}
+.tier{display:inline-block;font:700 11px Inter;letter-spacing:.02em;padding:2px 8px;border-radius:999px;margin-bottom:4px}
+.tier.top{background:color-mix(in srgb,var(--top) 18%,transparent);color:var(--top)}
+.tier.good{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.tier.warn{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+.name{font-weight:700;font-size:15.5px;line-height:1.25}
+.meta{font-size:12.5px;color:var(--muted);margin-top:2px}
+.pricerow{display:flex;align-items:baseline;gap:8px;margin-top:6px;flex-wrap:wrap}
+.price{font:700 20px Inter}
+.pn{font-size:12px;color:var(--muted)}
+.rating{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.r{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--chip)}
+.r b{font-weight:700}
+.r.low{color:var(--warn)}
+.pts{margin:6px 0 0;padding:0;list-style:none;font-size:12.8px}
+.pts li{padding-left:18px;position:relative;margin-top:2px}
+.pts li::before{position:absolute;left:0}
+.pts .y::before{content:"✓";color:var(--good)}
+.pts .n::before{content:"!";color:var(--warn);font-weight:700;left:4px}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.btn{font:600 12.5px Inter;text-decoration:none;padding:6px 10px;border-radius:8px;border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pin{width:26px;height:26px;border-radius:50%;color:#fff;font:700 12px Inter,sans-serif;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.45)}
+.ref{width:14px;height:14px;border-radius:3px;background:#475569;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.leaflet-popup-content{font:13px/1.4 Inter,sans-serif}
+.legend{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="toprow">
+    <h1>Where to stay · 2–4 Jan 2027</h1>
+    <a class="navlink" href="Kolkata-Jan2027-map.html">← Itinerary map</a>
+  </div>
+  <div class="sub">Checked live on <b>Booking.com, Airbnb, Hostelworld, Agoda and MakeMyTrip</b> for 1 adult, 2 nights (2–4 Jan), <b>only places within 5 km of Park Street</b>. Every price is the <b>total for both nights</b>. Where a place is on several sites, the compare row shows each price, and the cheapest is highlighted. Click a card to find it on the map.</div>
+  <div class="controls">
+    <span class="sub" style="margin:0">Show</span>
+    <button class="chip" data-f="all" aria-pressed="true">All</button>
+    <button class="chip" data-f="dorm" aria-pressed="false">Dorm beds</button>
+    <button class="chip" data-f="private" aria-pressed="false">Private rooms</button>
+    <button class="chip" data-f="whole" aria-pressed="false">Whole place</button>
+    <button class="chip" data-f="top" aria-pressed="false">★ My picks</button>
+    <span class="sep"></span>
+    <span class="sub" style="margin:0">Site</span>
+    <button class="chip" data-p="all" aria-pressed="true">Any</button>
+    <button class="chip" data-p="bk" aria-pressed="false">Booking.com</button>
+    <button class="chip" data-p="ab" aria-pressed="false">Airbnb</button>
+    <button class="chip" data-p="hw" aria-pressed="false">Hostelworld</button>
+    <button class="chip" data-p="ag" aria-pressed="false">Agoda</button>
+    <button class="chip" data-p="mm" aria-pressed="false">MakeMyTrip</button>
+    <span class="sep"></span>
+    <span class="sub" style="margin:0">Sort</span>
+    <button class="chip" data-s="price" aria-pressed="true">Cheapest</button>
+    <button class="chip" data-s="dist" aria-pressed="false">Closest to Park St</button>
+    <button class="chip" data-s="rating" aria-pressed="false">Best rated</button>
+  </div>
+</header>
+<main>
+  <div id="map"></div>
+  <div id="list"></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="kolkata-stays-data.js"></script>
+<script>
+const REFS = [["Park Street (centre of the plan)", PARK], ["Victoria Memorial", [22.5448,88.3426]], ["Chinatown, Tiretta Bazaar", [22.5714,88.3551]],
+  ["College Street", [22.5755,88.3635]], ["Kumartuli & sunrise ghat", [22.5987,88.3567]], ["Gariahat shopping", [22.5180,88.3698]], ["Airport", AIRPORT]];
+const inr = v => "₹" + Math.round(v).toLocaleString("en-IN");
+const TIER_COLOR = {top:"#b45309", good:"#15803d", warn:"#b91c1c"};
+
+const map = L.map("map", {maxZoom:16});
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+L.tileLayer(ESRI+"World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {attribution:"Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors", maxZoom:16}).addTo(map);
+L.tileLayer(ESRI+"World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {maxZoom:16}).addTo(map);
+REFS.forEach(([n, ll]) => L.marker(ll, {icon:L.divIcon({className:"", html:'<div class="ref"></div>', iconSize:[14,14], iconAnchor:[7,7]})}).bindTooltip(n, {direction:"top"}).addTo(map));
+L.circle(PARK, {radius:5000, color:"#475569", weight:1, dashArray:"4 6", fill:false}).addTo(map);
+
+const store = { get(k, d){ try { return localStorage.getItem(k) || d; } catch(e) { return d; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e) {} } };
+let filter = store.get("staysF", "all"), sort = store.get("staysS", "price"), plat = store.get("staysP", "all");
+let layer = L.layerGroup().addTo(map), markers = {};
+
+function visible(){
+  let list = STAYS.filter(s => (filter === "all" || (filter === "top" ? s.tier === "top" : s.kind === filter)) && (plat === "all" || s.sites.includes(plat)));
+  const price = s => plat === "all" ? s.total : s.deals.find(d => d[0] === plat)[1];
+  if (sort === "price") list.sort((a, b) => price(a) - price(b));
+  if (sort === "dist") list.sort((a, b) => (a.dist ?? 99) - (b.dist ?? 99));
+  if (sort === "rating") list.sort((a, b) => b.rank - a.rank || b.reviews - a.reviews);
+  return list;
+}
+function dealHtml(s, d){
+  const best = d === s.best && s.deals.length > 1;
+  return `<a class="deal ${best ? "best" : ""}" href="${d[4]}" target="_blank" rel="noopener" onclick="event.stopPropagation()">
+    <span class="s">${SITE[d[0]]} ↗</span><b>${d[5] ? "≈ " : ""}${inr(d[1])}</b><span class="s">${d[2] ? d[2] + (d[3] ? ` · ${d[3]} rev` : "") : "no reviews yet"}</span></a>`;
+}
+function render(){
+  document.querySelectorAll("[data-f]").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === filter));
+  document.querySelectorAll("[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === sort));
+  document.querySelectorAll("[data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === plat));
+  const list = visible();
+  layer.clearLayers(); markers = {};
+  list.forEach((s, i) => { if (!s.ll) return;
+    markers[s.n] = L.marker(s.ll, {icon:L.divIcon({className:"", html:`<div class="pin" style="background:${TIER_COLOR[s.tier]}">${i+1}</div>`, iconSize:[26,26], iconAnchor:[13,13]}), zIndexOffset:200-i})
+      .bindPopup(`<b>${s.n}</b><br>${s.room}<br>From <b>${inr(s.total)}</b> for 2 nights on ${SITE[s.best[0]]} · ${s.dist.toFixed(1)} km from Park St${s.approx ? " (approx. pin)" : ""}<br><a href="${s.best[4]}" target="_blank" rel="noopener">Open on ${SITE[s.best[0]]} ↗</a>`)
+      .addTo(layer); });
+  const counts = Object.keys(SITE).map(k => `${SITE[k]} ${STAYS.filter(s => s.sites.includes(k)).length}`).join(" · ");
+  const el = document.getElementById("list");
+  el.innerHTML = `<div class="note"><b>${list.length} places shown</b>, ${list.filter(s => s.total <= 4000).length} within ₹4,000. Listings per site: ${counts}.
+    Booking.com, Airbnb and MakeMyTrip totals are exact for your dates. Hostelworld and Agoda prices marked ≈ are their per-night rate × 2 plus 5% GST, so confirm the final figure on the site. Prices as of 21–22 Dec; it's New Year week, so book soon.
+    <div class="legend">Map: orange = my picks, green = good, red = check first. Grey squares = itinerary spots. Dashed circle = the 5 km cap around Park Street. Agoda pins are placed from the landmark Agoda lists, so they're approximate.</div></div>`
+    + list.map((s, i) => `
+    <article class="card" data-n="${s.n}">
+      <div class="ph">${s.img ? `<img src="kolkata-stays-img/${s.img}" alt="${s.n}" loading="lazy">` : `<span class="nophoto">No photo on the site we found it on</span>`}<span class="badge ${s.best[0]}">${SITE[s.best[0]]}</span><span class="num">${i+1}</span></div>
+      <div class="body">
+        <span class="tier ${s.tier}">${s.label}</span>
+        <div class="name">${s.n}</div>
+        <div class="meta">${s.area}${s.dist != null ? ` · <b>${s.dist.toFixed(1)} km</b> from Park St · ${s.air.toFixed(0)} km to airport` : ""}${s.approx ? ' <span class="approx">(approx. pin)</span>' : ""}</div>
+        <div class="meta">${s.room}</div>
+        <div class="pricerow"><span class="price">${s.best[5] ? "≈ " : ""}${inr(s.total)}</span><span class="pn">for 2 nights · ${inr(s.total/2)}/night</span>${s.total > 4000 ? `<span class="r low">over budget by ${inr(s.total-4000)}</span>` : ""}</div>
+        <div class="deals">${s.deals.map(d => dealHtml(s, d)).join("")}</div>
+        <ul class="pts">${s.yes.map(t => `<li class="y">${t}</li>`).join("")}${s.no.map(t => `<li class="n">${t}</li>`).join("")}</ul>
+        <div class="btns">
+          <a class="btn main" href="${s.best[4]}" target="_blank" rel="noopener">Open cheapest (${SITE[s.best[0]]}) ↗</a>
+          ${s.ll ? `<a class="btn" href="https://www.google.com/maps/dir/?api=1&origin=Park+Street+Metro+Station+Kolkata&destination=${s.ll.join(",")}" target="_blank" rel="noopener">Route from Park St ↗</a>` : ""}
+        </div>
+      </div>
+    </article>`).join("")
+    + (list.length ? "" : `<div class="note">Nothing matches these filters.</div>`);
+  el.querySelectorAll(".card").forEach(c => c.onclick = e => {
+    if (e.target.closest("a")) return;
+    el.querySelectorAll(".card.active").forEach(x => x.classList.remove("active")); c.classList.add("active");
+    const s = STAYS.find(x => x.n === c.dataset.n); if (!s.ll) return;
+    map.flyTo(s.ll, 15, {duration:.6}); markers[s.n].openPopup();
+    if (innerWidth <= 900) scrollTo({top:0, behavior:"smooth"});
+  });
+  const pts = list.filter(s => s.ll).map(s => s.ll);
+  map.fitBounds([...pts, PARK], {padding:[30,30]});
+}
+document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; store.set("staysF", filter); render(); });
+document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { sort = b.dataset.s; store.set("staysS", sort); render(); });
+document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { plat = b.dataset.p; store.set("staysP", plat); render(); });
+render();
+</script>
+</body>
+</html>
