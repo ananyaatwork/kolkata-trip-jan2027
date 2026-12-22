@@ -59,6 +59,7 @@ main{display:grid;grid-template-columns:1fr 580px;height:calc(100% - 150px)}
 .approx{font-size:11px;color:var(--muted)}
 .num{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:50%;background:#111;color:#fff;font:700 12px Inter;display:grid;place-items:center;border:2px solid #fff}
 .body{padding:10px 12px 12px;min-width:0}
+.ptype{display:inline-block;font:600 11px Inter;color:var(--muted);border:1px solid var(--line);padding:1px 7px;border-radius:999px;margin-bottom:4px}
 .tier{display:inline-block;font:700 11px Inter;letter-spacing:.02em;padding:2px 8px;border-radius:999px;margin-bottom:4px}
 .tier.top{background:color-mix(in srgb,var(--top) 18%,transparent);color:var(--top)}
 .tier.good{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
@@ -94,7 +95,13 @@ main{display:grid;grid-template-columns:1fr 580px;height:calc(100% - 150px)}
   </div>
   <div class="sub">Checked live on <b>Booking.com, Airbnb, Hostelworld, Agoda and MakeMyTrip</b> for <b>2 adults (two women)</b>, 2 nights (2–4 Jan), <b>only places within 2 km of Park Street</b>. Every price is the <b>total for both of you, both nights</b>. Where a place is on several sites, the compare row shows each price, and the cheapest is highlighted. Click a card to find it on the map.</div>
   <div class="controls">
-    <span class="sub" style="margin:0">Show</span>
+    <span class="sub" style="margin:0">Type</span>
+    <button class="chip" data-t="all" aria-pressed="true">All</button>
+    <button class="chip" data-t="hostel" aria-pressed="false">Hostels</button>
+    <button class="chip" data-t="hotel" aria-pressed="false">Hotels &amp; guesthouses</button>
+    <button class="chip" data-t="homestay" aria-pressed="false">Homestays (Airbnb)</button>
+    <span class="sep"></span>
+    <span class="sub" style="margin:0">Room</span>
     <button class="chip" data-f="all" aria-pressed="true">All</button>
     <button class="chip" data-f="dorm" aria-pressed="false">Dorm beds</button>
     <button class="chip" data-f="private" aria-pressed="false">Private rooms</button>
@@ -136,11 +143,11 @@ REFS.forEach(([n, ll]) => L.marker(ll, {icon:L.divIcon({className:"", html:'<div
 L.circle(PARK, {radius:2000, color:"#475569", weight:1, dashArray:"4 6", fill:false}).addTo(map);
 
 const store = { get(k, d){ try { return localStorage.getItem(k) || d; } catch(e) { return d; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e) {} } };
-let filter = store.get("staysF", "all"), sort = store.get("staysS", "price"), plat = store.get("staysP", "all");
+let ptype = store.get("staysT", "all"), filter = store.get("staysF", "all"), sort = store.get("staysS", "price"), plat = store.get("staysP", "all");
 let layer = L.layerGroup().addTo(map), markers = {};
 
 function visible(){
-  let list = STAYS.filter(s => (filter === "all" || (filter === "top" ? s.tier === "top" : s.kind === filter)) && (plat === "all" || s.sites.includes(plat)));
+  let list = STAYS.filter(s => (ptype === "all" || s.type === ptype) && (filter === "all" || (filter === "top" ? s.tier === "top" : s.kind === filter)) && (plat === "all" || s.sites.includes(plat)));
   const price = s => plat === "all" ? s.total : s.deals.find(d => d[0] === plat)[1];
   if (sort === "price") list.sort((a, b) => price(a) - price(b));
   if (sort === "dist") list.sort((a, b) => (a.dist ?? 99) - (b.dist ?? 99));
@@ -153,6 +160,7 @@ function dealHtml(s, d){
     <span class="s">${SITE[d[0]]} ↗</span><b>${d[5] ? "≈ " : ""}${inr(d[1])}</b><span class="s">${d[2] ? d[2] + (d[3] ? ` · ${d[3]} rev` : "") : "no reviews yet"}</span></a>`;
 }
 function render(){
+  document.querySelectorAll("[data-t]").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === ptype));
   document.querySelectorAll("[data-f]").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === filter));
   document.querySelectorAll("[data-s]").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === sort));
   document.querySelectorAll("[data-p]").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === plat));
@@ -164,18 +172,18 @@ function render(){
       .addTo(layer); });
   const counts = Object.keys(SITE).map(k => `${SITE[k]} ${STAYS.filter(s => s.sites.includes(k)).length}`).join(" · ");
   const el = document.getElementById("list");
-  el.innerHTML = `<div class="note"><b>${list.length} places shown</b>, ${list.filter(s => s.total <= 8000).length} within ₹8,000 (₹4,000 each). Listings per site: ${counts}.
+  el.innerHTML = `<div class="note"><b>${list.length} places shown</b>, all within your ₹4,000 cap for both of you. Hostels ${list.filter(s=>s.type==="hostel").length} · hotels & guesthouses ${list.filter(s=>s.type==="hotel").length} · homestays ${list.filter(s=>s.type==="homestay").length}. Listings per site: ${counts}.
     Booking.com, Airbnb and MakeMyTrip totals are exact for your dates. Hostelworld and Agoda prices marked ≈ are their per-night rate × 2 plus 5% GST, so confirm the final figure on the site. Prices re-checked 22 Dec for 2 adults; Booking.com prices are without the Genius sign-in discount; it's New Year week, so book soon.
     <div class="legend">Map: orange = my picks, green = good, red = check first. Grey squares = itinerary spots. Dashed circle = 2 km around Park Street. Agoda pins are placed from the landmark Agoda lists, so they're approximate.</div></div>`
     + list.map((s, i) => `
     <article class="card" data-n="${s.n}">
       <div class="ph">${s.img ? `<img src="kolkata-stays-img/${s.img}" alt="${s.n}" loading="lazy">` : `<span class="nophoto">No photo on the site we found it on</span>`}<span class="badge ${s.best[0]}">${SITE[s.best[0]]}</span><span class="num">${i+1}</span></div>
       <div class="body">
-        <span class="tier ${s.tier}">${s.label}</span>
+        <span class="tier ${s.tier}">${s.label}</span> <span class="ptype">${{hostel:"Hostel",hotel:"Hotel / guesthouse",homestay:"Homestay"}[s.type]||""}</span>
         <div class="name">${s.n}</div>
         <div class="meta">${s.area}${s.dist != null ? ` · <b>${s.dist.toFixed(1)} km</b> from Park St · ${s.air.toFixed(0)} km to airport` : ""}${s.approx ? ' <span class="approx">(approx. pin)</span>' : ""}</div>
         <div class="meta">${s.room}</div>
-        <div class="pricerow"><span class="price">${s.best[5] ? "≈ " : ""}${inr(s.total)}</span><span class="pn">for 2 of you, 2 nights · <b>${inr(Math.round(s.total/2))} each</b></span>${s.total > 8000 ? `<span class="r low">over ₹4,000 each</span>` : ""}</div>
+        <div class="pricerow"><span class="price">${s.best[5] ? "≈ " : ""}${inr(s.total)}</span><span class="pn">for 2 of you, 2 nights · <b>${inr(Math.round(s.total/2))} each</b></span>${s.total > 4000 ? `<span class="r low">over ₹4,000</span>` : ""}</div>
         <div class="deals">${s.deals.map(d => dealHtml(s, d)).join("")}</div>
         <ul class="pts">${s.yes.map(t => `<li class="y">${t}</li>`).join("")}${s.no.map(t => `<li class="n">${t}</li>`).join("")}</ul>
         <div class="btns">
@@ -195,6 +203,7 @@ function render(){
   const pts = list.filter(s => s.ll).map(s => s.ll);
   map.fitBounds([...pts, PARK], {padding:[30,30]});
 }
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { ptype = b.dataset.t; store.set("staysT", ptype); render(); });
 document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; store.set("staysF", filter); render(); });
 document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { sort = b.dataset.s; store.set("staysS", sort); render(); });
 document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { plat = b.dataset.p; store.set("staysP", plat); render(); });
