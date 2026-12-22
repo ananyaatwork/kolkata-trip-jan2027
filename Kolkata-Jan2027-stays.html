@@ -31,6 +31,10 @@ h1{font:600 22px/1.2 Fraunces,Georgia,serif;margin:0}
 .controls{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
 .chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:5px 11px;border-radius:999px;cursor:pointer;font:500 13px Inter,sans-serif}
 [hidden]{display:none !important}
+.wom{font-size:12.5px;line-height:1.4;border-radius:8px;padding:6px 9px;margin:6px 0;border:1px solid var(--line)}
+.wom.pos{background:rgba(21,128,61,.12);border-color:rgba(21,128,61,.45)}
+.wom.neg{background:rgba(185,28,28,.12);border-color:rgba(185,28,28,.5)}
+.wom.mixed{background:rgba(180,83,9,.12);border-color:rgba(180,83,9,.45)}
 .empty{background:#fef3c7;color:#78350f}
 #clearf{border-color:#b45309;color:#b45309}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -115,6 +119,8 @@ main{display:grid;grid-template-columns:1fr 580px;height:calc(100% - 150px)}
     <button class="chip" data-f="private" aria-pressed="false">Private rooms</button>
     <button class="chip" data-f="whole" aria-pressed="false">Whole place</button>
     <button class="chip" data-f="top" aria-pressed="false">★ My picks</button>
+    <button class="chip" data-f="wpos" aria-pressed="false">👩 Women say safe</button>
+    <button class="chip" data-f="wok" aria-pressed="false">Hide women-safety warnings</button>
     <span class="sep"></span>
     <span class="sub" style="margin:0">Site</span>
     <button class="chip" data-p="all" aria-pressed="true">Any</button>
@@ -139,7 +145,7 @@ main{display:grid;grid-template-columns:1fr 580px;height:calc(100% - 150px)}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="kolkata-stays-data.js?v=6"></script>
+<script src="kolkata-stays-data.js?v=7"></script>
 <script>
 const REFS = [["Park Street (centre of the plan)", PARK], ["Victoria Memorial", [22.5448,88.3426]], ["Chinatown, Tiretta Bazaar", [22.5714,88.3551]],
   ["College Street", [22.5755,88.3635]], ["Kumartuli & sunrise ghat", [22.5987,88.3567]], ["Gariahat shopping", [22.5180,88.3698]], ["Airport", AIRPORT]];
@@ -159,8 +165,8 @@ let rng = store.get("staysR", "all"), ptype = store.get("staysT", "all"), filter
 let layer = L.layerGroup().addTo(map), markers = {};
 
 const inR = (s, r = rng) => r === "all" || (r === "2" ? s.dist <= 2.05 : s.dist > 2.05);
-const match = (s, t = ptype, f = filter, p = plat, r = rng) => inR(s, r) && (t === "all" || s.type === t) && (f === "all" || (f === "top" ? s.tier === "top" : s.kind === f)) && (p === "all" || s.sites.includes(p));
-const LABEL = {t:{hostel:"Hostels", hotel:"Hotels & guesthouses", homestay:"Homestays"}, f:{dorm:"Dorm beds", private:"Private rooms", whole:"Whole place", top:"My picks"}};
+const match = (s, t = ptype, f = filter, p = plat, r = rng) => inR(s, r) && (t === "all" || s.type === t) && (f === "all" || (f === "top" ? s.tier === "top" : f === "wpos" ? s.women?.[0] === "pos" : f === "wok" ? s.women?.[0] !== "neg" : s.kind === f)) && (p === "all" || s.sites.includes(p));
+const LABEL = {t:{hostel:"Hostels", hotel:"Hotels & guesthouses", homestay:"Homestays"}, f:{dorm:"Dorm beds", private:"Private rooms", whole:"Whole place", top:"My picks", wpos:"Women say safe", wok:"No women-safety warnings"}};
 function chipCounts(){
   document.querySelectorAll("[data-r]").forEach(b => { b.dataset.base ??= b.textContent; b.textContent = `${b.dataset.base} (${STAYS.filter(s => match(s, ptype, filter, plat, b.dataset.r)).length})`; });
   document.querySelectorAll("[data-t]").forEach(b => { b.dataset.base ??= b.textContent; b.textContent = `${b.dataset.base} (${STAYS.filter(s => match(s, b.dataset.t)).length})`; });
@@ -199,7 +205,7 @@ function render(){
   const empty = list.length ? "" : `<div class="note empty"><b>Nothing matches ${active.join(" + ")}.</b> Turn one of those off, or <button class="chip" onclick="clearFilters()">clear all filters</button></div>`;
   el.innerHTML = empty + `<div class="note"><b>${list.length} places shown</b>${active.length ? ` (filtered: ${active.join(" + ")})` : ""}, ${list.filter(s => s.total <= 4000).length} within your ₹4,000 cap for both of you (the rest only fit with a free Booking.com Genius sign-in, noted on the card). Hostels ${list.filter(s=>s.type==="hostel").length} · hotels & guesthouses ${list.filter(s=>s.type==="hotel").length} · homestays ${list.filter(s=>s.type==="homestay").length}. Listings per site: ${counts}.
     Booking.com, Airbnb and MakeMyTrip totals are exact for your dates. Prices marked ≈ are estimates (Hostelworld/Agoda per-night rate × 2 plus 5% GST; Google Hotels nightly price × 2), so confirm the final figure on the site. Prices re-checked 22 Dec for 2 adults; Booking.com prices are without the Genius sign-in discount; it's New Year week, so book soon.
-    <div class="legend">Map: orange = my picks, green = good, red = check first. Grey squares = itinerary spots. Inner dashed circle = 2 km, outer = 4 km around Park Street. Agoda pins are placed from the landmark Agoda lists, so they're approximate.</div></div>`
+    <div class="legend">Map: orange = my picks, green = good, red = check first. 👩 box on each card = what I found in women's reviews (green = women say safe, amber = mixed, red = a woman or guest flagged safety). Grey squares = itinerary spots. Inner dashed circle = 2 km, outer = 4 km around Park Street. Agoda pins are placed from the landmark Agoda lists, so they're approximate.</div></div>`
     + list.map((s, i) => `
     <article class="card" data-n="${s.n}">
       <div class="ph">${s.img ? `<img src="kolkata-stays-img/${s.img}" alt="${s.n}" loading="lazy">` : `<span class="nophoto">No photo on the site we found it on</span>`}<span class="badge ${s.best[0]}">${SITE[s.best[0]]}</span><span class="num">${i+1}</span></div>
@@ -210,6 +216,7 @@ function render(){
         <div class="meta">${s.room}</div>
         <div class="pricerow"><span class="price">${s.best[5] ? "≈ " : ""}${inr(s.total)}</span><span class="pn">for 2 of you, 2 nights · <b>${inr(Math.round(s.total/2))} each</b></span>${s.total > 4000 ? `<span class="r low">over ₹4,000</span>` : ""}</div>
         <div class="deals">${s.deals.map(d => dealHtml(s, d)).join("")}</div>
+        ${s.women ? `<div class="wom ${s.women[0]}"><b>👩 Women's reviews:</b> ${s.women[1]}</div>` : ""}
         <ul class="pts">${s.yes.map(t => `<li class="y">${t}</li>`).join("")}${s.no.map(t => `<li class="n">${t}</li>`).join("")}</ul>
         <div class="btns">
           <a class="btn main" href="${s.best[4]}" target="_blank" rel="noopener">Open cheapest (${SITE[s.best[0]]}) ↗</a>
