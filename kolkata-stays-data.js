@@ -5,7 +5,8 @@ const AB = id => `https://www.airbnb.co.in/rooms/${id}?check_in=2027-01-02&check
 const HW = (id, slug) => `https://www.hostelworld.com/hostels/p/${id}/${slug}/?from=2027-01-02&to=2027-01-04&guests=2&currency=INR`;
 const AG = path => `https://www.agoda.com/en-gb/${path.includes("/hotel") ? path : path + "/hotel"}/kolkata-in.html?checkIn=2027-01-02&los=2&adults=2&rooms=1&currency=INR`;
 const MMT = slug => `https://www.makemytrip.com/hotels/${slug}-details-kolkata.html?checkin=01022027&checkout=01042027&roomStayQualifier=2e0e`;
-const SITE = {bk:"Booking.com", ab:"Airbnb", hw:"Hostelworld", ag:"Agoda", mm:"MakeMyTrip"};
+const GG = q => `https://www.google.com/travel/search?q=${encodeURIComponent(q + " Kolkata")}&hl=en-IN&gl=in&curr=INR`;
+const SITE = {bk:"Booking.com", ab:"Airbnb", hw:"Hostelworld", ag:"Agoda", mm:"MakeMyTrip", gg:"Google Hotels"};
 // Hostelworld and Agoda list a per-night price before tax; the 2-night total adds India's 5% room GST.
 const est = perNight => Math.round(perNight * 2 * 1.05);
 
@@ -76,6 +77,35 @@ const STAYS = [
   room:"Room for 2 (large double bed)", tier:"warn", label:"OYO, quieter south side",
   deals:[["bk",3627,"6.4",92,BK("oyo-2838-near-elgin-road")]],
   yes:["Location 8.4; Wi-Fi 8.8","Near Elgin Road and the Bhowanipore food streets"], no:["Rated 6.4"]},
+ // ---- found on Google Hotels / Agoda, 22 Dec (2 adults) ----
+ {n:"Saba Guest House", type:"hotel", kind:"private", area:"Collin Lane area, off Mirza Ghalib St", ll:[22.55544,88.35601], img:"",
+  room:"Standard double AC room", tier:"top", label:"★ Pick: cheapest well-rated room",
+  deals:[["gg",1626,"4.7★",268,GG("Saba Guest House"),1]],
+  yes:["≈₹810 each for both nights","4.7 from 268 Google reviews","Free cancellation until 31 Dec (Agoda); official site ≈₹900/night"], no:["Google's price; open it to see the exact total","Busy backpacker lanes off Park Street"]},
+ {n:"Khaja Habib Hotel", type:"hotel", kind:"private", area:"New Market area", ll:[22.5590,88.3530], approx:true, img:"agoda-862010.jpg",
+  room:"Double room, private bathroom", tier:"warn", label:"Cheapest, but a members' price",
+  deals:[["ag",est(324),"7.9",788,AG("khaja-habib-hotel"),1]],
+  yes:["7.9 from 788 Agoda reviews","≈₹680 for both of you with a free Agoda sign-in"], no:["Without the sign-in it's ≈₹2,520","Agoda showed only 1 room left; smoking allowed","Pin is approximate"]},
+ {n:"Bombay Backpackers", type:"hostel", kind:"dorm", area:"Kanchana Building, 7/1 Russell Street, 14th floor", ll:[22.54996,88.35040], img:"g-bombay.jpg",
+  room:"2 dorm beds", tier:"good", label:"Best-reviewed hostel in 2 km",
+  deals:[["gg",2414,"4.2★",379,GG("Bombay Backpackers"),1]],
+  yes:["4.2 from 379 Google reviews","On Russell Street, 400 m from Park Street; rooftop view","Free cancellation until 2 Jan (Goibibo, MakeMyTrip)"], no:["Mixed 8-bed dorms"]},
+ {n:"The Premier Inn", type:"hotel", kind:"private", area:"Off Park Street, by Ripon Street", ll:[22.55352,88.35722], img:"g-premier-inn.jpg",
+  room:"Double room", tier:"good", label:"1,200 Google reviews",
+  deals:[["gg",2732,"4.1★",1200,GG("The Premier Inn Park Street"),1]],
+  yes:["≈₹1,370 each","4.1 from about 1,200 Google reviews","Free cancellation until 31 Dec–1 Jan on most sites"], no:["2-star hotel: plain"]},
+ {n:"Sunflower Guesthouse", type:"hotel", kind:"private", area:"7 Royd Street", ll:[22.5500,88.3560], approx:true, img:"g-sunflower.jpg",
+  room:"Double room in a heritage building", tier:"good", label:"Old Calcutta building",
+  deals:[["gg",2580,"3.9★",661,GG("Sunflower Guesthouse Royd Street"),1]],
+  yes:["≈₹1,290 each; 661 Google reviews","Walk to the Indian Museum and Park Street"], no:["3.9: dated rooms"]},
+ {n:"Sapphire Guest House", type:"hotel", kind:"private", area:"60A Park Street (Park Circus end)", ll:[22.5480,88.3627], approx:true, img:"g-sapphire.jpg",
+  room:"Double room", tier:"good", label:"On Park Street itself",
+  deals:[["gg",3038,"4.3★",238,GG("Sapphire Guest House"),1]],
+  yes:["4.3 from 238 Google reviews","Free cancellation until 1 Jan on Hotels.com / Expedia"], no:["Price varies by site: ₹1,519–2,625 a night"]},
+ {n:"Flavours of India", type:"hotel", kind:"private", area:"AJC Bose Road, Mullick Bazar", ll:[22.5466,88.3637], approx:true, img:"g-flavours.jpg",
+  room:"Double room", tier:"good", label:"Many reviews",
+  deals:[["gg",3462,"4.0★",883,GG("Flavours of India"),1]],
+  yes:["4.0 from 883 Google reviews"], no:["On a busy main road"]},
 ];
 
 // ---------- derived ----------

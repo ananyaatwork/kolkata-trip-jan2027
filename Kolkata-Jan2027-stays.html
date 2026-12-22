@@ -48,7 +48,7 @@ main{display:grid;grid-template-columns:1fr 580px;height:calc(100% - 150px)}
 .nophoto{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 14px;font-size:12px;color:var(--muted)}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .badge{position:absolute;left:8px;top:8px;font:700 11px Inter;color:#fff;padding:2px 8px;border-radius:999px}
-.badge.bk{background:#003b95}.badge.ab{background:#e11d48}.badge.hw{background:#f25621}.badge.ag{background:#5c2d91}.badge.mm{background:#d9232d}
+.badge.bk{background:#003b95}.badge.ab{background:#e11d48}.badge.hw{background:#f25621}.badge.ag{background:#5c2d91}.badge.mm{background:#d9232d}.badge.gg{background:#1a73e8}
 .deals{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .deal{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:11.5px;line-height:1.3;background:var(--panel);min-width:96px}
 .deal b{font-size:13.5px}
@@ -93,7 +93,7 @@ main{display:grid;grid-template-columns:1fr 580px;height:calc(100% - 150px)}
     <h1>Where to stay · 2–4 Jan 2027</h1>
     <a class="navlink" href="Kolkata-Jan2027-map.html">← Itinerary map</a>
   </div>
-  <div class="sub">Checked live on <b>Booking.com, Airbnb, Hostelworld, Agoda and MakeMyTrip</b> for <b>2 adults (two women)</b>, 2 nights (2–4 Jan), <b>only places within 2 km of Park Street</b>. Every price is the <b>total for both of you, both nights</b>. Where a place is on several sites, the compare row shows each price, and the cheapest is highlighted. Click a card to find it on the map.</div>
+  <div class="sub">Checked live on <b>Booking.com, Airbnb, Hostelworld, Agoda, MakeMyTrip and Google Hotels</b> for <b>2 adults (two women)</b>, 2 nights (2–4 Jan), <b>only places within 2 km of Park Street</b>. Every price is the <b>total for both of you, both nights</b>. Where a place is on several sites, the compare row shows each price, and the cheapest is highlighted. Click a card to find it on the map.</div>
   <div class="controls">
     <span class="sub" style="margin:0">Type</span>
     <button class="chip" data-t="all" aria-pressed="true">All</button>
@@ -115,6 +115,7 @@ main{display:grid;grid-template-columns:1fr 580px;height:calc(100% - 150px)}
     <button class="chip" data-p="hw" aria-pressed="false">Hostelworld</button>
     <button class="chip" data-p="ag" aria-pressed="false">Agoda</button>
     <button class="chip" data-p="mm" aria-pressed="false">MakeMyTrip</button>
+    <button class="chip" data-p="gg" aria-pressed="false">Google Hotels</button>
     <span class="sep"></span>
     <span class="sub" style="margin:0">Sort</span>
     <button class="chip" data-s="price" aria-pressed="true">Cheapest</button>
@@ -173,7 +174,7 @@ function render(){
   const counts = Object.keys(SITE).map(k => `${SITE[k]} ${STAYS.filter(s => s.sites.includes(k)).length}`).join(" · ");
   const el = document.getElementById("list");
   el.innerHTML = `<div class="note"><b>${list.length} places shown</b>, all within your ₹4,000 cap for both of you. Hostels ${list.filter(s=>s.type==="hostel").length} · hotels & guesthouses ${list.filter(s=>s.type==="hotel").length} · homestays ${list.filter(s=>s.type==="homestay").length}. Listings per site: ${counts}.
-    Booking.com, Airbnb and MakeMyTrip totals are exact for your dates. Hostelworld and Agoda prices marked ≈ are their per-night rate × 2 plus 5% GST, so confirm the final figure on the site. Prices re-checked 22 Dec for 2 adults; Booking.com prices are without the Genius sign-in discount; it's New Year week, so book soon.
+    Booking.com, Airbnb and MakeMyTrip totals are exact for your dates. Prices marked ≈ are estimates (Hostelworld/Agoda per-night rate × 2 plus 5% GST; Google Hotels nightly price × 2), so confirm the final figure on the site. Prices re-checked 22 Dec for 2 adults; Booking.com prices are without the Genius sign-in discount; it's New Year week, so book soon.
     <div class="legend">Map: orange = my picks, green = good, red = check first. Grey squares = itinerary spots. Dashed circle = 2 km around Park Street. Agoda pins are placed from the landmark Agoda lists, so they're approximate.</div></div>`
     + list.map((s, i) => `
     <article class="card" data-n="${s.n}">
@@ -203,10 +204,10 @@ function render(){
   const pts = list.filter(s => s.ll).map(s => s.ll);
   map.fitBounds([...pts, PARK], {padding:[30,30]});
 }
-document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { ptype = b.dataset.t; store.set("staysT", ptype); render(); });
-document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; store.set("staysF", filter); render(); });
+document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { ptype = (ptype === b.dataset.t ? "all" : b.dataset.t); store.set("staysT", ptype); render(); });
+document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = (filter === b.dataset.f ? "all" : b.dataset.f); store.set("staysF", filter); render(); });
 document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { sort = b.dataset.s; store.set("staysS", sort); render(); });
-document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { plat = b.dataset.p; store.set("staysP", plat); render(); });
+document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { plat = (plat === b.dataset.p ? "all" : b.dataset.p); store.set("staysP", plat); render(); });
 render();
 </script>
 </body>
