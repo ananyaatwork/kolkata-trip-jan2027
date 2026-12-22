@@ -92,7 +92,7 @@ main{display:grid;grid-template-columns:1fr 580px;height:calc(100% - 150px)}
     <h1>Where to stay · 2–4 Jan 2027</h1>
     <a class="navlink" href="Kolkata-Jan2027-map.html">← Itinerary map</a>
   </div>
-  <div class="sub">Checked live on <b>Booking.com, Airbnb, Hostelworld, Agoda and MakeMyTrip</b> for 1 adult, 2 nights (2–4 Jan), <b>only places within 5 km of Park Street</b>. Every price is the <b>total for both nights</b>. Where a place is on several sites, the compare row shows each price, and the cheapest is highlighted. Click a card to find it on the map.</div>
+  <div class="sub">Checked live on <b>Booking.com, Airbnb, Hostelworld, Agoda and MakeMyTrip</b> for <b>2 adults (two women)</b>, 2 nights (2–4 Jan), <b>only places within 2 km of Park Street</b>. Every price is the <b>total for both of you, both nights</b>. Where a place is on several sites, the compare row shows each price, and the cheapest is highlighted. Click a card to find it on the map.</div>
   <div class="controls">
     <span class="sub" style="margin:0">Show</span>
     <button class="chip" data-f="all" aria-pressed="true">All</button>
@@ -133,7 +133,7 @@ const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
 L.tileLayer(ESRI+"World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {attribution:"Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors", maxZoom:16}).addTo(map);
 L.tileLayer(ESRI+"World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}", {maxZoom:16}).addTo(map);
 REFS.forEach(([n, ll]) => L.marker(ll, {icon:L.divIcon({className:"", html:'<div class="ref"></div>', iconSize:[14,14], iconAnchor:[7,7]})}).bindTooltip(n, {direction:"top"}).addTo(map));
-L.circle(PARK, {radius:5000, color:"#475569", weight:1, dashArray:"4 6", fill:false}).addTo(map);
+L.circle(PARK, {radius:2000, color:"#475569", weight:1, dashArray:"4 6", fill:false}).addTo(map);
 
 const store = { get(k, d){ try { return localStorage.getItem(k) || d; } catch(e) { return d; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e) {} } };
 let filter = store.get("staysF", "all"), sort = store.get("staysS", "price"), plat = store.get("staysP", "all");
@@ -164,9 +164,9 @@ function render(){
       .addTo(layer); });
   const counts = Object.keys(SITE).map(k => `${SITE[k]} ${STAYS.filter(s => s.sites.includes(k)).length}`).join(" · ");
   const el = document.getElementById("list");
-  el.innerHTML = `<div class="note"><b>${list.length} places shown</b>, ${list.filter(s => s.total <= 4000).length} within ₹4,000. Listings per site: ${counts}.
-    Booking.com, Airbnb and MakeMyTrip totals are exact for your dates. Hostelworld and Agoda prices marked ≈ are their per-night rate × 2 plus 5% GST, so confirm the final figure on the site. Prices as of 21–22 Dec; it's New Year week, so book soon.
-    <div class="legend">Map: orange = my picks, green = good, red = check first. Grey squares = itinerary spots. Dashed circle = the 5 km cap around Park Street. Agoda pins are placed from the landmark Agoda lists, so they're approximate.</div></div>`
+  el.innerHTML = `<div class="note"><b>${list.length} places shown</b>, ${list.filter(s => s.total <= 8000).length} within ₹8,000 (₹4,000 each). Listings per site: ${counts}.
+    Booking.com, Airbnb and MakeMyTrip totals are exact for your dates. Hostelworld and Agoda prices marked ≈ are their per-night rate × 2 plus 5% GST, so confirm the final figure on the site. Prices re-checked 22 Dec for 2 adults; Booking.com prices are without the Genius sign-in discount; it's New Year week, so book soon.
+    <div class="legend">Map: orange = my picks, green = good, red = check first. Grey squares = itinerary spots. Dashed circle = 2 km around Park Street. Agoda pins are placed from the landmark Agoda lists, so they're approximate.</div></div>`
     + list.map((s, i) => `
     <article class="card" data-n="${s.n}">
       <div class="ph">${s.img ? `<img src="kolkata-stays-img/${s.img}" alt="${s.n}" loading="lazy">` : `<span class="nophoto">No photo on the site we found it on</span>`}<span class="badge ${s.best[0]}">${SITE[s.best[0]]}</span><span class="num">${i+1}</span></div>
@@ -175,7 +175,7 @@ function render(){
         <div class="name">${s.n}</div>
         <div class="meta">${s.area}${s.dist != null ? ` · <b>${s.dist.toFixed(1)} km</b> from Park St · ${s.air.toFixed(0)} km to airport` : ""}${s.approx ? ' <span class="approx">(approx. pin)</span>' : ""}</div>
         <div class="meta">${s.room}</div>
-        <div class="pricerow"><span class="price">${s.best[5] ? "≈ " : ""}${inr(s.total)}</span><span class="pn">for 2 nights · ${inr(s.total/2)}/night</span>${s.total > 4000 ? `<span class="r low">over budget by ${inr(s.total-4000)}</span>` : ""}</div>
+        <div class="pricerow"><span class="price">${s.best[5] ? "≈ " : ""}${inr(s.total)}</span><span class="pn">for 2 of you, 2 nights · <b>${inr(Math.round(s.total/2))} each</b></span>${s.total > 8000 ? `<span class="r low">over ₹4,000 each</span>` : ""}</div>
         <div class="deals">${s.deals.map(d => dealHtml(s, d)).join("")}</div>
         <ul class="pts">${s.yes.map(t => `<li class="y">${t}</li>`).join("")}${s.no.map(t => `<li class="n">${t}</li>`).join("")}</ul>
         <div class="btns">
